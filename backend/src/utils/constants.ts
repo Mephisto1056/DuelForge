@@ -1,0 +1,4 @@
+// 重新导出shared中的常量，保持向后兼容
+export {
+  ERROR_MESSAGES, HTTP_STATUS, JWT, MESSAGE_ROLES, MESSAGE_TYPES, PAGINATION, PRACTICE_STATUS, SUCCESS_MESSAGES, TASK_STATUS, USER_ROLES
+} from '../../../shared/constants';

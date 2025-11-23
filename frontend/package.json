@@ -1,0 +1,42 @@
+{
+  "name": "duelforge",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
+    "type-check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@coze/api": "^1.3.8",
+    "@element-plus/icons-vue": "^2.3.1",
+    "@vueuse/core": "^9.13.0",
+    "axios": "^1.8.4",
+    "dayjs": "^1.11.13",
+    "echarts": "^5.6.0",
+    "element-plus": "^2.9.8",
+    "marked": "^15.0.11",
+    "nprogress": "^0.2.0",
+    "qs": "^6.14.0",
+    "vue": "^3.5.13",
+    "vue-i18n": "^11.1.3",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.68",
+    "@types/nprogress": "^0.2.3",
+    "@types/qs": "^6.9.17",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/eslint-config-typescript": "^13.0.0",
+    "@vue/tsconfig": "^0.7.0",
+    "eslint": "^8.57.1",
+    "eslint-plugin-vue": "^9.31.0",
+    "less": "^4.3.0",
+    "typescript": "~5.8.0",
+    "vite": "^6.2.4",
+    "vue-tsc": "^2.1.10"
+  }
+}

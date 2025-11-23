@@ -1,0 +1,291 @@
+@import './variables.less';
+
+// 全局样式重置
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: @font-family;
+  font-size: @font-size-base;
+  line-height: 1.5;
+  color: @text-primary;
+  background-color: @bg-color;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: @bg-color;
+}
+
+::-webkit-scrollbar-thumb {
+  background: @border-color;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: @border-dark;
+}
+
+// 链接样式
+a {
+  color: @brand-color;
+  text-decoration: none;
+  transition: color @transition-duration @transition-timing;
+  
+  &:hover {
+    color: @brand-light;
+  }
+}
+
+// 按钮基础样式
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: @spacing-sm @spacing-base;
+  border: 1px solid transparent;
+  border-radius: @border-radius-base;
+  font-size: @font-size-base;
+  font-weight: @font-weight-medium;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: all @transition-duration @transition-timing;
+  user-select: none;
+  
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  // 主按钮
+  &--primary {
+    background-color: @brand-color;
+    border-color: @brand-color;
+    color: @text-white;
+    
+    &:hover:not(:disabled) {
+      background-color: @brand-light;
+      border-color: @brand-light;
+    }
+  }
+  
+  // 次要按钮
+  &--secondary {
+    background-color: @bg-white;
+    border-color: @border-color;
+    color: @text-primary;
+    
+    &:hover:not(:disabled) {
+      border-color: @brand-color;
+      color: @brand-color;
+    }
+  }
+}
+
+// 卡片样式
+.card {
+  background-color: @bg-card;
+  border: 1px solid @border-color;
+  border-radius: @border-radius-base;
+  box-shadow: @shadow-sm;
+  overflow: hidden;
+  
+  &__header {
+    padding: @spacing-base @spacing-lg;
+    border-bottom: 1px solid @border-light;
+    background-color: @bg-white;
+  }
+  
+  &__body {
+    padding: @spacing-lg;
+  }
+  
+  &__footer {
+    padding: @spacing-base @spacing-lg;
+    border-top: 1px solid @border-light;
+    background-color: @bg-color;
+  }
+}
+
+// 表单样式
+.form {
+  &__item {
+    margin-bottom: @spacing-base;
+  }
+  
+  &__label {
+    display: block;
+    margin-bottom: @spacing-xs;
+    font-weight: @font-weight-medium;
+    color: @text-primary;
+  }
+  
+  &__input {
+    width: 100%;
+    padding: @spacing-sm @spacing-base;
+    border: 1px solid @border-color;
+    border-radius: @border-radius-base;
+    font-size: @font-size-base;
+    transition: border-color @transition-duration @transition-timing;
+    
+    &:focus {
+      outline: none;
+      border-color: @brand-color;
+      box-shadow: 0 0 0 2px fade(@brand-color, 20%);
+    }
+    
+    &::placeholder {
+      color: @text-disabled;
+    }
+  }
+}
+
+// 工具类
+.text {
+  &-primary { color: @text-primary; }
+  &-secondary { color: @text-secondary; }
+  &-disabled { color: @text-disabled; }
+  &-white { color: @text-white; }
+  &-brand { color: @brand-color; }
+  &-success { color: @success-color; }
+  &-warning { color: @warning-color; }
+  &-error { color: @error-color; }
+  
+  &-xs { font-size: @font-size-xs; }
+  &-sm { font-size: @font-size-sm; }
+  &-base { font-size: @font-size-base; }
+  &-lg { font-size: @font-size-lg; }
+  &-xl { font-size: @font-size-xl; }
+  &-xxl { font-size: @font-size-xxl; }
+  
+  &-light { font-weight: @font-weight-light; }
+  &-normal { font-weight: @font-weight-normal; }
+  &-medium { font-weight: @font-weight-medium; }
+  &-bold { font-weight: @font-weight-bold; }
+  
+  &-center { text-align: center; }
+  &-left { text-align: left; }
+  &-right { text-align: right; }
+}
+
+.bg {
+  &-primary { background-color: @primary-color; }
+  &-brand { background-color: @brand-color; }
+  &-white { background-color: @bg-white; }
+  &-gray { background-color: @bg-color; }
+  &-success { background-color: @success-color; }
+  &-warning { background-color: @warning-color; }
+  &-error { background-color: @error-color; }
+}
+
+.flex {
+  display: flex;
+  
+  &-center {
+    align-items: center;
+    justify-content: center;
+  }
+  
+  &-between {
+    justify-content: space-between;
+  }
+  
+  &-around {
+    justify-content: space-around;
+  }
+  
+  &-column {
+    flex-direction: column;
+  }
+  
+  &-wrap {
+    flex-wrap: wrap;
+  }
+}
+
+.m {
+  &-0 { margin: 0; }
+  &-xs { margin: @spacing-xs; }
+  &-sm { margin: @spacing-sm; }
+  &-base { margin: @spacing-base; }
+  &-lg { margin: @spacing-lg; }
+  &-xl { margin: @spacing-xl; }
+  
+  &t-0 { margin-top: 0; }
+  &t-xs { margin-top: @spacing-xs; }
+  &t-sm { margin-top: @spacing-sm; }
+  &t-base { margin-top: @spacing-base; }
+  &t-lg { margin-top: @spacing-lg; }
+  &t-xl { margin-top: @spacing-xl; }
+  
+  &b-0 { margin-bottom: 0; }
+  &b-xs { margin-bottom: @spacing-xs; }
+  &b-sm { margin-bottom: @spacing-sm; }
+  &b-base { margin-bottom: @spacing-base; }
+  &b-lg { margin-bottom: @spacing-lg; }
+  &b-xl { margin-bottom: @spacing-xl; }
+}
+
+.p {
+  &-0 { padding: 0; }
+  &-xs { padding: @spacing-xs; }
+  &-sm { padding: @spacing-sm; }
+  &-base { padding: @spacing-base; }
+  &-lg { padding: @spacing-lg; }
+  &-xl { padding: @spacing-xl; }
+}
+
+// 响应式工具类
+@media (max-width: @screen-sm) {
+  .hidden-mobile {
+    display: none !important;
+  }
+}
+
+@media (min-width: @screen-sm) {
+  .hidden-desktop {
+    display: none !important;
+  }
+}
+
+// Element Plus 样式覆盖
+.el-button {
+  border-radius: @border-radius-base;
+  font-weight: @font-weight-medium;
+  transition: all @transition-duration @transition-timing;
+}
+
+.el-card {
+  border-radius: @border-radius-base;
+  box-shadow: @shadow-sm;
+}
+
+.el-input__wrapper {
+  border-radius: @border-radius-base;
+}
+
+.el-form-item__label {
+  font-weight: @font-weight-medium;
+  color: @text-primary;
+}
+
+// 进度条样式覆盖
+#nprogress .bar {
+  background: @brand-color !important;
+  height: 3px !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px @brand-color, 0 0 5px @brand-color !important;
+}

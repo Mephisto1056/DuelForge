@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      UserRole @default(TRAINEE)
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联关系
+  tasks     Task[]
+  practices Practice[]
+
+  @@map("users")
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String
+  industry    String
+  difficulty  String
+  status      TaskStatus @default(DRAFT)
+  courseCode  String?    @unique // 课程代码，6位英文数字组合
+  data        Json
+  createdBy   Int
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // 关联关系
+  creator   User       @relation(fields: [createdBy], references: [id])
+  practices Practice[]
+
+  @@map("tasks")
+}
+
+model Practice {
+  id             String          @id @default(cuid())
+  taskId         String
+  userId         Int
+  status         PracticeStatus  @default(IN_PROGRESS)
+  startTime      DateTime        @default(now())
+  endTime        DateTime?
+  
+  // 评分相关
+  score          Float?          // 最终得分（通常等于讲师评分，如果没有讲师评分则为AI评分）
+  feedback       String?         // 最终反馈
+  
+  // Coze 对话 ID
+  cozeConversationId String?
+
+  // AI 评估结果
+  aiScore        Float?
+  aiFeedback     String?
+  
+  // 讲师评估结果
+  mentorScore    Float?
+  mentorFeedback String?
+  
+  conversation   Json[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  // 关联关系
+  task Task @relation(fields: [taskId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("practices")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+// 枚举类型
+enum UserRole {
+  TRAINEE
+  MENTOR
+  ADMIN
+}
+
+enum TaskStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PracticeStatus {
+  IN_PROGRESS
+  PENDING_REVIEW  // AI评估完成，等待讲师确认
+  COMPLETED       // 讲师已确认/评分完成
+  ABANDONED
+}

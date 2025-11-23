@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>postAiSSE 测试脚本</title>
+    <style>
+        body {
+            font-family: 'Porsche Next', 'SimHei';
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .response-area {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 10px;
+            min-height: 100px;
+            margin: 10px 0;
+            font-family: 'Porsche Next', 'SimHei';            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .controls {
+            margin: 10px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 8px;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+        .status.warning { background: #fff3cd; color: #856404; }
+        .model-select {
+            margin: 10px 0;
+        }
+        select, input {
+            padding: 5px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        .token-count {
+            font-weight: bold;
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 postAiSSE 函数测试</h1>
+        
+        <div class="test-section">
+            <h3>测试配置</h3>
+            <div class="model-select">
+                <label>选择模型：</label>
+                <select id="modelSelect">
+                    <option value="deepseek">deepseek</option>
+                    <option value="siliconDeepseek">siliconDeepseek</option>
+                    <option value="volcesDeepseek">volcesDeepseek</option>
+                    <option value="kimi">kimi</option>
+                    <option value="minimax-text">minimax-text</option>
+                    <option value="qwen-turbo-latest">qwen-turbo-latest</option>
+                    <option value="alideepseekv3">alideepseekv3</option>
+                    <option value="volcesDeepseekR1">volcesDeepseekR1</option>
+                </select>
+            </div>
+            <div>
+                <label>温度设置：</label>
+                <input type="number" id="temperature" min="0" max="2" step="0.1" value="0.5">
+            </div>
+            <div>
+                <label>最大Token：</label>
+                <input type="number" id="maxTokens" min="100" max="8192" value="4096">
+            </div>
+            <div>
+                <label>测试消息：</label>
+                <input type="text" id="testMessage" value="你好，请简单介绍一下你自己" style="width: 300px;">
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>测试控制</h3>
+            <div class="controls">
+                <button id="startTest" onclick="startTest()">开始测试</button>
+                <button id="cancelTest" onclick="cancelTest()" disabled>取消测试</button>
+                <button onclick="clearResponse()">清空响应</button>
+            </div>
+            <div id="status" class="status info">准备就绪，点击开始测试...</div>
+        </div>
+
+        <div class="test-section">
+            <h3>实时响应</h3>
+            <div id="responseArea" class="response-area">等待响应数据...</div>
+            <div>输出Token数量: <span id="tokenCount" class="token-count">0</span></div>
+        </div>
+
+        <div class="test-section">
+            <h3>测试结果</h3>
+            <div id="testResults" class="response-area">测试未开始</div>
+        </div>
+    </div>
+
+    <script type="module">
+        // postAiSSE 函数实现
+        const llmUrl = 'https://node.long-arena.com';
+        const token = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOlsiMDdjYTFlMmU5MDFlNDVjNThmNTQwNGQwN2FhYTNkZjYiLCJmN2UzMDQ5OC00NjNkLTQ4MzgtOGI4NC02MGFmZDBhMGEyZGYiXX0.q0tDW6Ja-r9rptbD1gJ0tBWNs3f4S6n7NVBTPbiuKWs';
+
+        const postAiSSE = ({
+            params,
+            onData,
+            onError,
+            onComplete
+        }) => {
+            const controller = new AbortController();
+            const signal = controller.signal;
+            const selectModel = 'volcesDeepseek';
+            const temperature = '0.5';
+
+            const requestData = {
+                modelName: params?.modelName || selectModel || 'volcesDeepseek',
+                messages: params?.messages || [],
+                temperature: params?.temperature || temperature || '0.5',
+                maxTokens: params?.maxTokens || 4096,
+                stream: true
+            };
+
+            const headers = {
+                'Content-Type': 'application/json',
+                'token': token,
+                'Accept': 'text/event-stream'
+            };
+            
+            fetch(`${llmUrl}/api/ai/chat/stream`, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify(requestData),
+                signal: signal
+            })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let outPutTokens = 0;
+                
+                function readChunk() {
+                    return reader.read().then(({ done, value }) => {
+                        if (done) {
+                            onComplete && onComplete(outPutTokens);
+                            controller.abort()
+                            return;
+                        }
+                        const chunk = decoder.decode(value, { stream: true });
+                        buffer += chunk;
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+                        lines.forEach(line => {
+                            if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+                                try {
+                                    const jsonData = JSON.parse(line.slice(6));
+                                    let content = '';
+                                    if (jsonData.choices?.[0]?.delta?.content) {
+                                        content = jsonData.choices[0].delta.content;
+                                    } else if (jsonData.content) {
+                                        content = jsonData.content;
+                                    } else if (jsonData.data) {
+                                        content = typeof jsonData.data === 'string' ? jsonData.data : JSON.stringify(jsonData.data);
+                                    } else if (jsonData.text) {
+                                        content = jsonData.text;
+                                    }
+                                    outPutTokens += 1;
+                                    if (content && onData) {
+                                        onData(content);
+                                    }
+                                } catch (e) {
+                                    console.error('Error parsing SSE data:', e);
+                                    if (line.slice(6) && onData) {
+                                        onData(line.slice(6));
+                                    }
+                                }
+                            } else if (line === 'data: [DONE]' || line.includes('"done":true') || line.includes('"finished":true')) {
+                                return;
+                            }
+                        });
+                        return readChunk();
+                    });
+                }
+                return readChunk();
+            })
+            .catch(error => {
+                console.error('SSE请求失败:', error.message);
+                onError && onError(error);
+            });
+            
+            return {
+                cancel: () => controller.abort()
+            };
+        };
+
+        // 全局变量
+        let currentInstance = null;
+        let startTime = null;
+        let receivedData = [];
+
+        // 更新状态显示
+        function updateStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+
+        // 开始测试
+        window.startTest = function() {
+            const modelSelect = document.getElementById('modelSelect').value;
+            const temperature = document.getElementById('temperature').value;
+            const maxTokens = parseInt(document.getElementById('maxTokens').value);
+            const testMessage = document.getElementById('testMessage').value;
+
+            // 重置数据
+            receivedData = [];
+            startTime = Date.now();
+            document.getElementById('responseArea').textContent = '';
+            document.getElementById('tokenCount').textContent = '0';
+            document.getElementById('testResults').textContent = '测试进行中...';
+
+            // 更新按钮状态
+            document.getElementById('startTest').disabled = true;
+            document.getElementById('cancelTest').disabled = false;
+
+            updateStatus('正在连接API...', 'info');
+
+            // 构建消息
+            const messages = [
+                {
+                    role: 'user',
+                    content: testMessage
+                }
+            ];
+
+            // 调用 postAiSSE
+            currentInstance = postAiSSE({
+                params: {
+                    modelName: modelSelect,
+                    messages: messages,
+                    temperature: temperature,
+                    maxTokens: maxTokens
+                },
+                onData: (data) => {
+                    receivedData.push(data);
+                    const responseArea = document.getElementById('responseArea');
+                    responseArea.textContent += data;
+                    responseArea.scrollTop = responseArea.scrollHeight;
+                    updateStatus(`正在接收数据... 已收到 ${receivedData.length} 个数据块`, 'success');
+                },
+                onError: (error) => {
+                    updateStatus(`错误: ${error.message}`, 'error');
+                    resetButtons();
+                    document.getElementById('testResults').textContent = `测试失败: ${error.message}\n时间: ${new Date().toLocaleString()}`;
+                },
+                onComplete: (tokens) => {
+                    const endTime = Date.now();
+                    const duration = endTime - startTime;
+                    document.getElementById('tokenCount').textContent = tokens || receivedData.length;
+                    updateStatus(`测试完成! 用时: ${duration}ms`, 'success');
+                    resetButtons();
+                    
+                    const results = `测试成功完成!
+模型: ${modelSelect}
+温度: ${temperature}
+最大Token: ${maxTokens}
+输入消息: ${testMessage}
+输出Token数: ${tokens || receivedData.length}
+数据块数: ${receivedData.length}
+总耗时: ${duration}ms
+平均延迟: ${(duration / receivedData.length).toFixed(2)}ms/块
+测试时间: ${new Date().toLocaleString()}
+
+完整响应:
+${receivedData.join('')}`;
+                    
+                    document.getElementById('testResults').textContent = results;
+                }
+            });
+        };
+
+        // 取消测试
+        window.cancelTest = function() {
+            if (currentInstance) {
+                currentInstance.cancel();
+                updateStatus('测试已取消', 'warning');
+                resetButtons();
+                document.getElementById('testResults').textContent = `测试被用户取消\n时间: ${new Date().toLocaleString()}`;
+            }
+        };
+
+        // 清空响应
+        window.clearResponse = function() {
+            document.getElementById('responseArea').textContent = '等待响应数据...';
+            document.getElementById('tokenCount').textContent = '0';
+            document.getElementById('testResults').textContent = '测试未开始';
+            receivedData = [];
+            updateStatus('响应区域已清空', 'info');
+        };
+
+        // 重置按钮状态
+        function resetButtons() {
+            document.getElementById('startTest').disabled = false;
+            document.getElementById('cancelTest').disabled = true;
+            currentInstance = null;
+        }
+
+        // 页面加载完成后的初始化
+        window.addEventListener('load', () => {
+            updateStatus('页面加载完成，可以开始测试', 'success');
+        });
+
+    </script>
+</body>
+</html>
