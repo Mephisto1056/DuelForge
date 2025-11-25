@@ -1,182 +1,218 @@
 <template>
   <!-- 全屏遮罩层 -->
   <div class="practice-overlay" v-if="showPracticeInterface">
-    <div class="practice-background"></div>
     
     <!-- 主练习界面 -->
-    <div class="practice-container">
-      <!-- 顶部标题栏 -->
-      <div class="practice-header">
-        <div class="header-icon">
-          <el-icon><Phone /></el-icon>
+    <!-- New Split Layout Design -->
+    <div class="practice-container-new">
+      <!-- Left Sidebar: Profile -->
+      <div class="sidebar-profile">
+        <!-- Header Image & Avatar -->
+        <div class="profile-header">
+          <div class="header-bg" :style="{ backgroundImage: `url(${customerInfo.background})` }">
+            <div class="close-btn-wrapper" @click="handleClosePractice">
+               <el-icon><Close /></el-icon>
+            </div>
+          </div>
+          <div class="avatar-wrapper">
+            <img :src="customerInfo.avatar" alt="Avatar" class="avatar-img" />
+            <div class="status-indicator"></div>
+          </div>
         </div>
-        <h1>AI 对练</h1>
-        <div class="close-button" @click="handleClosePractice">
-          <el-icon><Close /></el-icon>
+
+        <!-- Profile Info -->
+        <div class="profile-content">
+          <h2 class="profile-name">{{ customerInfo.name }}</h2>
+          <div class="profile-detail-row">
+            <el-icon><Suitcase /></el-icon>
+            <span>{{ customerInfo.title }}</span>
+          </div>
+          <div class="profile-detail-row">
+            <el-icon><Location /></el-icon>
+            <span>{{ customerInfo.location }}</span>
+          </div>
+
+          <!-- Personality -->
+          <div class="section-block">
+            <div class="section-title">
+              <el-icon><User /></el-icon>
+              <span>PERSONALITY</span>
+            </div>
+            <div class="tags-row">
+              <span
+                v-for="(trait, idx) in customerInfo.personality"
+                :key="idx"
+                class="custom-tag personality-tag"
+                :class="'tag-color-' + (idx % 3)"
+              >
+                {{ trait }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Pain Points -->
+          <div class="section-block">
+            <div class="section-title">
+              <el-icon><Warning /></el-icon>
+              <span>PAIN POINTS</span>
+            </div>
+            <div class="cards-column">
+              <div
+                v-for="(point, idx) in customerInfo.painPoints"
+                :key="idx"
+                class="info-card"
+              >
+                {{ point }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Goals -->
+          <div class="section-block">
+            <div class="section-title">
+              <el-icon><Lightning /></el-icon>
+              <span>KEY GOALS</span>
+            </div>
+            <div class="tags-row">
+               <span
+                v-for="(goal, idx) in customerInfo.keyGoals"
+                :key="idx"
+                class="custom-tag goal-tag"
+              >
+                {{ goal }}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="practice-content">
-        <!-- 左侧客户信息卡片 -->
-        <div class="customer-info-card">
-          <!-- 客户头像/背景 -->
-          <div class="customer-avatar-section">
-            <div class="avatar-background"></div>
-            <div class="avatar-overlay"></div>
+      <!-- Right Main Area: Chat -->
+      <div class="main-chat-area">
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <div class="header-left">
+            <div class="live-indicator"></div>
+            <span class="session-title">Live Practice Session</span>
+            <span class="session-timer">{{ formatDuration(practiceTime) }}</span>
           </div>
-          
-          <!-- 客户详细信息 -->
-          <div class="customer-details">
-            <h2 class="customer-name">{{ customerInfo.name }}</h2>
-            <div class="customer-info-list">
-              <div class="info-item">
-                <span class="info-label">年龄:</span>
-                <span class="info-value">{{ customerInfo.age }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">职业:</span>
-                <span class="info-value">{{ customerInfo.occupation }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">教育背景:</span>
-                <span class="info-value">{{ customerInfo.education }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">家庭状况:</span>
-                <span class="info-value">{{ customerInfo.family }}</span>
-              </div>
-            </div>
+          <div class="header-controls">
+            <el-button circle text @click="handleEndPractice">
+              <el-icon class="control-icon phone-icon"><Phone /></el-icon>
+            </el-button>
+            <el-button circle text>
+              <el-icon class="control-icon"><VideoCamera /></el-icon>
+            </el-button>
+            <el-button circle text>
+              <el-icon class="control-icon"><MoreFilled /></el-icon>
+            </el-button>
           </div>
         </div>
 
-        <!-- 右侧对话区域 -->
-        <div class="chat-section">
-          <!-- 对话消息区域 -->
-          <div class="messages-container" ref="messagesRef">
-            <div
-              v-for="message in messages"
-              :key="message.id"
-              :class="['message-item', message.role === 'user' ? 'sales-message' : 'customer-message']"
-            >
-              <div class="message-bubble">
-                {{ message.content }}
-              </div>
-              <div class="role-tag">
-                {{ message.role === 'user' ? '销售' : '客户' }}
-              </div>
-            </div>
-            
-            <!-- AI输入中状态 -->
-            <div v-if="isAiTyping" class="message-item customer-message">
-              <div class="message-bubble typing-bubble">
-                <div class="typing-indicator">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
-              </div>
-              <div class="role-tag">客户</div>
+        <!-- Chat Messages -->
+        <div class="chat-messages" ref="messagesRef">
+          <div class="chat-placeholder" v-if="messages.length === 0">
+            <div class="placeholder-content">
+              <h3>Start your conversation</h3>
+              <p>Ask about their requirements or introduce your solution.</p>
             </div>
           </div>
 
-          <!-- 输入区域 -->
-          <div class="input-section">
-            <!-- 智能提示 -->
-            <div v-if="getSmartSuggestions().length > 0" class="smart-suggestions">
-              <div class="suggestions-header">
-                <el-icon><WarnTriangleFilled /></el-icon>
-                <span>智能提示</span>
-              </div>
-              <div class="suggestions-list">
-                <el-tag
-                  v-for="(suggestion, index) in getSmartSuggestions()"
-                  :key="index"
-                  class="suggestion-tag"
-                  @click="currentMessage = suggestion"
-                  type="info"
-                  effect="plain"
-                >
-                  {{ suggestion }}
-                </el-tag>
-              </div>
-            </div>
+          <div
+            v-for="message in messages"
+            :key="message.id"
+            :class="['chat-row', message.role === 'user' ? 'row-right' : 'row-left']"
+          >
+             <div class="chat-avatar" v-if="message.role !== 'user'">
+                <img :src="customerInfo.avatar" alt="Avatar" />
+             </div>
+             
+             <div class="bubble-wrapper">
+                <div class="chat-bubble">
+                  {{ message.content }}
+                </div>
+                <div class="message-meta">
+                  {{ formatTime(message.timestamp) }}
+                </div>
+             </div>
+          </div>
 
-            <!-- 输入框 -->
-            <div class="input-container">
-              <el-input
+          <!-- AI Typing -->
+          <div v-if="isAiTyping" class="chat-row row-left">
+             <div class="chat-avatar">
+                <img :src="customerInfo.avatar" alt="Avatar" />
+             </div>
+             <div class="bubble-wrapper">
+                <div class="chat-bubble typing-bubble">
+                  <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                  </div>
+                </div>
+             </div>
+          </div>
+        </div>
+        
+        <!-- Suggestions (Floating above input) -->
+        <div v-if="getSmartSuggestions().length > 0" class="floating-suggestions">
+           <div
+             v-for="(suggestion, index) in getSmartSuggestions()"
+             :key="index"
+             class="suggestion-chip"
+             @click="currentMessage = suggestion"
+           >
+             <el-icon><Lightning /></el-icon>
+             {{ suggestion }}
+           </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-wrapper">
+           <div class="input-bar">
+             <!-- Voice Toggle (integrated inside or outside) -->
+              <el-button
+                class="voice-toggle-btn"
+                :class="{ 'is-active': isVoiceMode }"
+                circle
+                @click="toggleVoiceMode"
+              >
+                <el-icon><Microphone /></el-icon>
+              </el-button>
+
+             <input
+                v-if="!isVoiceMode"
                 v-model="currentMessage"
-                type="textarea"
-                :rows="3"
-                :placeholder="isVoiceMode ? '点击麦克风开始语音输入...' : '输入您的回复...'"
-                @keydown.ctrl.enter="handleSendMessage"
-                :disabled="isVoiceMode || isAiTyping"
-                class="message-input"
-              />
-              
-              <!-- 语音输入控制 -->
-              <div class="voice-controls" v-if="isVoiceMode">
-                <el-button
-                  :type="isRecording ? 'danger' : 'primary'"
-                  :icon="isRecording ? 'VideoPause' : 'Microphone'"
-                  @click="isRecording ? stopVoiceRecording() : startVoiceRecording()"
-                  circle
-                  size="large"
-                  class="voice-btn"
-                />
-                <span class="voice-status">
-                  {{ isRecording ? '录音中...' : '点击开始录音' }}
-                </span>
-                <audio ref="audioPlayer" style="display: none"></audio>
-              </div>
+                type="text"
+                class="custom-input"
+                placeholder="Type a message..."
+                @keydown.enter="handleSendMessage"
+                :disabled="isAiTyping"
+             />
+             <div v-else class="voice-status-text">
+                {{ isRecording ? 'Listening...' : 'Click mic to speak' }}
+             </div>
 
-              <!-- 输入操作按钮 -->
-              <div class="input-actions">
-                <div class="left-actions">
-                  <el-button
-                    :type="isVoiceMode ? 'primary' : ''"
-                    @click="toggleVoiceMode"
-                    :icon="isVoiceMode ? 'Microphone' : 'ChatDotRound'"
-                  >
-                    {{ isVoiceMode ? '语音模式' : '文字模式' }}
-                  </el-button>
-                </div>
-                
-                <div class="right-actions">
-                  <el-button
-                    v-if="isAiTyping"
-                    @click="stopCurrentStream"
-                    type="warning"
-                  >
-                    停止回复
-                  </el-button>
-                  <el-button
-                    type="primary"
-                    @click="handleSendMessage"
-                    :disabled="!currentMessage.trim() || isAiTyping"
-                  >
-                    发送消息
-                  </el-button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+             <el-button
+                v-if="isVoiceMode"
+                class="action-btn"
+                :type="isRecording ? 'danger' : 'primary'"
+                circle
+                @click="isRecording ? stopVoiceRecording() : startVoiceRecording()"
+             >
+                <el-icon v-if="isRecording"><VideoPause /></el-icon> <!-- VideoPause not imported? use generic pause or square -->
+                <div v-if="isRecording" style="width: 10px; height: 10px; background: white; border-radius: 2px;"></div>
+                <el-icon v-else><Microphone /></el-icon>
+             </el-button>
 
-      <!-- 底部通话控制栏 -->
-      <div class="call-controls">
-        <div class="call-info">
-          <div class="call-status">模拟对练中</div>
-          <div class="call-timer">{{ formatDuration(practiceTime) }}</div>
-        </div>
-        
-        <div class="divider-line"></div>
-        
-        <!-- 挂断按钮 -->
-        <div class="hang-up-button" @click="handleEndPractice">
-          <div class="hang-up-circle">
-            <el-icon class="hang-up-icon"><Phone /></el-icon>
-          </div>
+             <el-button
+                v-else
+                class="action-btn send-btn"
+                type="primary"
+                circle
+                @click="handleSendMessage"
+                :disabled="!currentMessage.trim() || isAiTyping"
+             >
+                <el-icon><Position /></el-icon>
+             </el-button>
+           </div>
         </div>
       </div>
     </div>
@@ -266,7 +302,20 @@ import {
 } from '@/api/practiceApi'
 import { getTaskDetail, joinPracticeByCourseCode } from '@/api/taskApi'
 import { useGlobalState } from '@/store'
-import { Close, Phone, WarnTriangleFilled } from '@element-plus/icons-vue'
+import {
+  Close,
+  Phone,
+  VideoCamera,
+  MoreFilled,
+  Location,
+  Suitcase,
+  User,
+  Warning,
+  Lightning,
+  Microphone,
+  Position,
+  WarnTriangleFilled
+} from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
@@ -285,11 +334,22 @@ const isJoining = ref(false)
 
 // 客户信息（基于设计稿）
 const customerInfo = ref({
-  name: '陈雅文',
+  name: 'Sarah Jenkins',
+  title: 'VP of Marketing @ TechFlow',
+  location: 'San Francisco, CA',
+  avatar: 'https://ui-avatars.com/api/?name=Sarah+Jenkins&background=random',
+  background: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80',
+  personality: ['Direct', 'Analytical', 'Skeptical'],
+  painPoints: [
+    "Current solution is too slow for our scaling team.",
+    "Worried about integration time and downtime."
+  ],
+  keyGoals: ['Automate Reporting', 'Reduce CPA'],
+  // 保留旧字段兼容
   age: '43岁',
-  occupation: '某金融投资公司合伙人，从事投资银行业务20年',
-  education: '复旦大学MBA，CFA持证人',
-  family: '已婚15年，丈夫是律师事务所高级合伙人，女儿13岁'
+  occupation: '某金融投资公司合伙人',
+  education: '复旦大学MBA',
+  family: '已婚15年'
 })
 
 // 消息接口
@@ -396,14 +456,65 @@ const handleJoinPractice = async () => {
 
 // 更新客户信息
 const updateCustomerInfo = (task: any) => {
-  if (task.data?.customer) {
-    customerInfo.value = {
-      name: task.data.customer.name || '陈雅文',
-      age: task.data.customer.age || '43岁',
-      occupation: task.data.customer.occupation || '某金融投资公司合伙人，从事投资银行业务20年',
-      education: task.data.customer.education || '复旦大学MBA，CFA持证人',
-      family: task.data.customer.family || '已婚15年，丈夫是律师事务所高级合伙人，女儿13岁'
-    }
+  if (!task?.data) return
+
+  const data = task.data
+  // 尝试获取不同结构下的客户信息 (兼容 mock 数据和真实数据结构)
+  const profile = data.customerProfile || {}
+  const customer = data.customer || {}
+  const scenario = data.scenario || {}
+  
+  // 提取字段
+  const name = profile.name || customer.name || 'Potential Customer'
+  const title = profile.position || customer.occupation || 'Decision Maker'
+  const company = profile.company || 'Target Company'
+  
+  // 处理数组类型字段
+  let painPoints = []
+  if (Array.isArray(profile.painPoints)) {
+    painPoints = profile.painPoints
+  } else if (customer.specialRequirements) {
+    painPoints = [customer.specialRequirements]
+  } else {
+    painPoints = ["Looking for better efficiency", "Cost concerns"]
+  }
+
+  let keyGoals = []
+  if (Array.isArray(profile.goals)) {
+    keyGoals = profile.goals
+  } else if (Array.isArray(scenario.objectives)) {
+    keyGoals = scenario.objectives
+  } else if (Array.isArray(data.objectives)) { // 顶层 objectives
+    keyGoals = data.objectives
+  } else {
+    keyGoals = ['Improve ROI', 'Solve current issues']
+  }
+
+  // 处理 Personality (可能是字符串或数组)
+  let personality = []
+  if (Array.isArray(profile.personality)) {
+    personality = profile.personality
+  } else if (typeof customer.personality === 'string') {
+    personality = [customer.personality]
+  } else {
+    personality = ['Professional', 'Direct']
+  }
+
+  customerInfo.value = {
+    ...customerInfo.value,
+    name: name,
+    title: `${title} @ ${company}`,
+    location: 'Shanghai, China', // 暂无后端字段，保持默认
+    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&size=200`,
+    background: customerInfo.value.background, // 保持随机背景或添加逻辑
+    personality: personality,
+    painPoints: painPoints,
+    keyGoals: keyGoals,
+    // 旧字段兼容
+    age: customer.age || 'Unknown',
+    occupation: title,
+    education: customer.education || '',
+    family: customer.family || ''
   }
 }
 
@@ -985,433 +1096,439 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  background: #F0F2F5; // Use a light background instead of backdrop blur for full page feel
 }
 
-.practice-background {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(10px);
-}
 
-// 主练习容器
-.practice-container {
-  position: relative;
-  width: 1120px;
-  height: 830px;
-  background: #F2F2F2;
-  border-radius: 40px;
-  box-shadow: 0px 4px 40px 5px rgba(0, 0, 0, 0.04);
+.practice-container-new {
+  width: 95vw;
+  max-width: 1440px;
+  height: 90vh;
+  max-height: 900px;
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-// 顶部标题栏
-.practice-header {
-  position: relative;
-  height: 80px;
-  background: white;
-  border-radius: 40px 40px 0px 0px;
-  box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 24px;
   
-  .header-icon {
-    position: absolute;
-    left: 40px;
-    top: 50%;
-    transform: translateY(-50%);
-    
-    .el-icon {
-      font-size: 32px;
-      color: white;
-    }
-  }
-  
-  h1 {
-    margin: 0;
-    font-family: 'Porsche Next', sans-serif;
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 1em;
-    text-align: center;
-    color: #000000;
-  }
-  
-  .close-button {
-    position: absolute;
-    right: 28px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    
-    .el-icon {
-      font-size: 16px;
-      color: #2C2C2C;
-    }
-    
-    &:hover {
-      opacity: 0.7;
-    }
-  }
-}
-
-// 主内容区域
-.practice-content {
-  flex: 1;
-  display: flex;
-  padding: 20px;
-  gap: 20px;
-}
-
-// 左侧客户信息卡片
-.customer-info-card {
-  width: 460px;
-  height: 710px;
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 2px solid;
-  border-image: linear-gradient(180deg, rgba(212, 216, 217, 1) 0%, rgba(255, 255, 255, 1) 100%) 1;
-  
-  .customer-avatar-section {
-    position: relative;
-    width: 100%;
-    height: 264px;
-    
-    .avatar-background {
-      width: 100%;
-      height: 446px;
-      background: linear-gradient(183deg, rgba(184, 184, 184, 0) 10%, rgba(15, 15, 15, 1) 52%);
-      position: absolute;
-      top: 0;
-      left: 0;
-    }
-    
-    .avatar-overlay {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 462px;
-      background: linear-gradient(180deg, rgba(38, 38, 38, 0) 4%, rgba(38, 38, 38, 1) 100%);
-      backdrop-filter: blur(20px);
-    }
-  }
-  
-  .customer-details {
-    position: absolute;
-    bottom: 30px;
-    left: 30px;
-    right: 30px;
-    
-    .customer-name {
-      font-family: SimHei;
-      font-size: 28px;
-      font-weight: 400;
-      line-height: 0.857em;
-      color: #FFFFFF;
-      margin: 0 0 16px 0;
-    }
-    
-    .customer-info-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      
-      .info-item {
-        display: flex;
-        flex-direction: column;
-        
-        .info-label,
-        .info-value {
-          font-family: SimHei;
-          font-size: 16px;
-          font-weight: 400;
-          line-height: 1.5em;
-          color: #FFFFFF;
-        }
-        
-        .info-label {
-          margin-bottom: 2px;
-        }
-      }
-    }
-  }
-}
-
-// 右侧对话区域
-.chat-section {
-  flex: 1;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.06);
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-}
-
-// 消息区域
-.messages-container {
-  flex: 1;
-  overflow-y: auto;
-  margin-bottom: 20px;
-  padding: 10px;
-  
-  .message-item {
-    margin-bottom: 20px;
+  // Left Sidebar
+  .sidebar-profile {
+    width: 360px;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
     
-    &.customer-message {
-      align-items: flex-start;
+    .profile-header {
+      position: relative;
+      height: 200px; // Image height
+      margin-bottom: 60px; // Space for avatar
       
-      .message-bubble {
-        background: #F0F0F0;
-        border-radius: 15px;
-        padding: 16px 20px;
-        max-width: 80%;
-        margin-bottom: 5px;
-      }
-      
-      .role-tag {
-        background: #E8F4FD;
-        border: 1px solid #BBDEFB;
-        border-radius: 30px;
-        padding: 0 13px;
-        font-size: 10px;
-        line-height: 19px;
-        color: #2676D2;
-        align-self: flex-start;
-        margin-left: 15px;
-      }
-    }
-    
-    &.sales-message {
-      align-items: flex-end;
-      
-      .message-bubble {
-        background: #4A90E2;
-        border-radius: 15px;
-        padding: 16px 20px;
-        max-width: 80%;
-        margin-bottom: 5px;
-        color: white;
-      }
-      
-      .role-tag {
-        background: rgba(232, 244, 253, 0.9);
-        border: 1px solid #FFFFFF;
-        border-radius: 30px;
-        padding: 0 13px;
-        font-size: 10px;
-        line-height: 19px;
-        color: #277CD6;
-        align-self: flex-end;
-        margin-right: 15px;
-      }
-    }
-    
-    .message-bubble {
-      font-family: SimHei;
-      font-size: 18px;
-      font-weight: 400;
-      line-height: 1.333em;
-      
-      &.typing-bubble {
-        background: #F0F0F0;
+      .header-bg {
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        position: relative;
         
-        .typing-indicator {
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: rgba(0,0,0,0.2); // slight darkening
+        }
+        
+        .close-btn-wrapper {
+           position: absolute;
+           top: 16px;
+           left: 16px;
+           z-index: 10;
+           width: 32px;
+           height: 32px;
+           background: rgba(255,255,255,0.2);
+           backdrop-filter: blur(4px);
+           border-radius: 50%;
+           display: flex;
+           align-items: center;
+           justify-content: center;
+           cursor: pointer;
+           color: white;
+           
+           &:hover {
+             background: rgba(255,255,255,0.4);
+           }
+        }
+      }
+      
+      .avatar-wrapper {
+        position: absolute;
+        bottom: -50px;
+        left: 24px;
+        width: 100px;
+        height: 100px;
+        z-index: 2;
+        
+        .avatar-img {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          border: 4px solid white;
+          object-fit: cover;
+        }
+        
+        .status-indicator {
+          position: absolute;
+          bottom: 5px;
+          right: 5px;
+          width: 16px;
+          height: 16px;
+          background: #4ADE80; // Green status
+          border: 3px solid white;
+          border-radius: 50%;
+        }
+      }
+    }
+    
+    .profile-content {
+      padding: 0 24px 24px;
+      overflow-y: auto;
+      
+      .profile-name {
+        font-size: 24px;
+        font-weight: 700;
+        color: #111827;
+        margin: 0 0 8px;
+        font-family: 'Inter', sans-serif;
+      }
+      
+      .profile-detail-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #6B7280;
+        font-size: 14px;
+        margin-bottom: 6px;
+        
+        .el-icon {
+          font-size: 16px;
+        }
+      }
+      
+      .section-block {
+        margin-top: 24px;
+        
+        .section-title {
           display: flex;
-          gap: 4px;
+          align-items: center;
+          gap: 6px;
+          color: #9CA3AF;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.05em;
+          margin-bottom: 12px;
+          text-transform: uppercase;
+        }
+        
+        .tags-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
           
-          span {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #999;
-            animation: typing 1.4s infinite ease-in-out;
-            
-            &:nth-child(1) { animation-delay: -0.32s; }
-            &:nth-child(2) { animation-delay: -0.16s; }
+          .custom-tag {
+             padding: 6px 12px;
+             border-radius: 6px;
+             font-size: 13px;
+             font-weight: 500;
+             
+             &.personality-tag {
+               &.tag-color-0 { background: #FEF2F2; color: #F87171; } // Red-ish
+               &.tag-color-1 { background: #EFF6FF; color: #60A5FA; } // Blue-ish
+               &.tag-color-2 { background: #FFFBEB; color: #F59E0B; } // Yellow-ish
+             }
+             
+             &.goal-tag {
+                background: white;
+                border: 1px solid #E5E7EB;
+                color: #374151;
+                border-radius: 20px;
+             }
+          }
+        }
+        
+        .cards-column {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          
+          .info-card {
+            background: #F9FAFB;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 14px;
+            color: #374151;
+            line-height: 1.5;
           }
         }
       }
     }
   }
-}
-
-// 输入区域
-.input-section {
-  .smart-suggestions {
-    margin-bottom: 16px;
-    padding: 12px;
-    background: #F8F9FA;
-    border-radius: 8px;
-    border: 1px solid #E9ECEF;
-    
-    .suggestions-header {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-      font-size: 14px;
-      color: #6C757D;
-      font-weight: 500;
-    }
-    
-    .suggestions-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      
-      .suggestion-tag {
-        cursor: pointer;
-        transition: all 0.2s;
-        
-        &:hover {
-          background: #007BFF;
-          color: white;
-          border-color: #007BFF;
-        }
-      }
-    }
-  }
   
-  .input-container {
-    position: relative;
-    
-    .message-input {
-      margin-bottom: 12px;
-      
-      :deep(.el-textarea__inner) {
-        border-radius: 8px;
-        resize: none;
-      }
-    }
-    
-    .voice-controls {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      z-index: 10;
-      
-      .voice-btn {
-        width: 60px;
-        height: 60px;
-        font-size: 24px;
-        
-        &.is-recording {
-          animation: pulse 1.5s infinite;
-        }
-      }
-      
-      .voice-status {
-        font-size: 14px;
-        color: #6C757D;
-      }
-    }
-    
-    .input-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      
-      .left-actions,
-      .right-actions {
-        display: flex;
-        gap: 8px;
-      }
-    }
-  }
-}
-
-// 底部通话控制栏
-.call-controls {
-  height: 120px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  
-  .call-info {
+  // Right Main Chat
+  .main-chat-area {
+    flex: 1;
+    background: white;
+    border-radius: 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    align-items: flex-end;
-    width: 80px;
-    position: absolute;
-    left: 20px;
-    top: 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    overflow: hidden;
+    position: relative;
     
-    .call-status {
-      font-family: SimHei;
-      font-size: 16px;
-      font-weight: 400;
-      line-height: 1.5em;
-      color: #8D8D8D;
-    }
-    
-    .call-timer {
-      font-family: 'Porsche Next', sans-serif;
-      font-size: 32px;
-      font-weight: 700;
-      line-height: 0.75em;
-      color: #000000;
-    }
-  }
-  
-  .divider-line {
-    position: absolute;
-    left: 40px;
-    top: 0;
-    width: 520px;
-    height: 1px;
-    border-top: 1px solid rgba(238, 238, 238, 0.94);
-  }
-  
-  .hang-up-button {
-    position: absolute;
-    right: 40px;
-    top: 20px;
-    cursor: pointer;
-    
-    .hang-up-circle {
-      width: 80px;
-      height: 80px;
-      background: #E74C3C;
-      border-radius: 50%;
+    .chat-header {
+      height: 72px;
+      padding: 0 32px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      box-shadow: 0px 0px 16px 0px rgba(0, 0, 0, 0.16);
-      transition: all 0.2s;
+      justify-content: space-between;
+      border-bottom: 1px solid #F3F4F6;
       
-      &:hover {
-        transform: scale(1.05);
-        box-shadow: 0px 0px 20px 0px rgba(0, 0, 0, 0.24);
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        
+        .live-indicator {
+           width: 8px;
+           height: 8px;
+           border-radius: 50%;
+           background: #4ADE80;
+        }
+        
+        .session-title {
+           font-weight: 600;
+           color: #111827;
+           font-size: 16px;
+        }
+        
+        .session-timer {
+           background: #EFF6FF;
+           color: #3B82F6;
+           padding: 4px 12px;
+           border-radius: 12px;
+           font-size: 13px;
+           font-weight: 600;
+        }
       }
       
-      .hang-up-icon {
-        font-size: 24px;
-        color: white;
-        transform: rotate(135deg);
+      .control-icon {
+         font-size: 20px;
+         color: #6B7280;
+         
+         &.phone-icon {
+           color: #EF4444; // Red for hangup
+         }
       }
+    }
+    
+    .chat-messages {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+      background: #F9FAFB; // Very light grey bg for chat area
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      
+      .chat-placeholder {
+         flex: 1;
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         color: #9CA3AF;
+         text-align: center;
+         
+         h3 { margin-bottom: 8px; font-size: 18px; color: #4B5563; }
+         p { font-size: 14px; }
+      }
+      
+      .chat-row {
+         display: flex;
+         gap: 16px;
+         max-width: 80%;
+         
+         &.row-left {
+           align-self: flex-start;
+           .chat-bubble {
+             background: white;
+             border: 1px solid #E5E7EB;
+             color: #1F2937;
+             border-radius: 0 16px 16px 16px;
+           }
+         }
+         
+         &.row-right {
+           align-self: flex-end;
+           flex-direction: row-reverse;
+           .chat-bubble {
+             background: #3B82F6; // Brand blue
+             color: white;
+             border-radius: 16px 0 16px 16px;
+           }
+           .message-meta {
+             text-align: right;
+           }
+         }
+         
+         .chat-avatar {
+           width: 40px;
+           height: 40px;
+           flex-shrink: 0;
+           
+           img {
+             width: 100%;
+             height: 100%;
+             border-radius: 50%;
+             object-fit: cover;
+           }
+         }
+         
+         .bubble-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            
+            .chat-bubble {
+               padding: 16px 24px;
+               font-size: 15px;
+               line-height: 1.6;
+               box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+               
+               &.typing-bubble {
+                 padding: 12px 20px;
+                 display: flex;
+                 align-items: center;
+                 justify-content: center;
+                 min-height: 40px;
+               }
+            }
+            
+            .message-meta {
+               font-size: 11px;
+               color: #9CA3AF;
+               margin-left: 4px;
+            }
+         }
+      }
+    }
+    
+    .floating-suggestions {
+       position: absolute;
+       bottom: 100px;
+       left: 50%;
+       transform: translateX(-50%);
+       display: flex;
+       gap: 12px;
+       z-index: 10;
+       width: max-content;
+       max-width: 90%;
+       flex-wrap: wrap;
+       justify-content: center;
+       
+       .suggestion-chip {
+          background: rgba(255,255,255,0.9);
+          backdrop-filter: blur(4px);
+          border: 1px solid #E5E7EB;
+          padding: 8px 16px;
+          border-radius: 20px;
+          font-size: 13px;
+          color: #4B5563;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+          transition: all 0.2s;
+          
+          &:hover {
+             transform: translateY(-2px);
+             border-color: #3B82F6;
+             color: #3B82F6;
+          }
+       }
+    }
+    
+    .chat-input-wrapper {
+       padding: 24px 32px;
+       background: white;
+       border-top: 1px solid #F3F4F6;
+       
+       .input-bar {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: #F9FAFB;
+          border: 1px solid #E5E7EB;
+          border-radius: 16px;
+          padding: 8px;
+          transition: all 0.2s;
+          
+          &:focus-within {
+             border-color: #3B82F6;
+             box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+          }
+          
+          .voice-toggle-btn {
+             width: 40px;
+             height: 40px;
+             border: none;
+             background: transparent;
+             color: #9CA3AF;
+             
+             &.is-active {
+                color: #3B82F6;
+                background: #EFF6FF;
+             }
+             
+             &:hover {
+                background: #F3F4F6;
+             }
+          }
+          
+          .custom-input {
+             flex: 1;
+             border: none;
+             background: transparent;
+             height: 44px;
+             font-size: 15px;
+             outline: none;
+             color: #1F2937;
+             
+             &::placeholder {
+                color: #9CA3AF;
+             }
+          }
+          
+          .voice-status-text {
+             flex: 1;
+             color: #4B5563;
+             font-style: italic;
+             padding-left: 12px;
+          }
+          
+          .action-btn {
+             width: 44px;
+             height: 44px;
+             font-size: 18px;
+             
+             &.send-btn {
+                background: #3B82F6;
+                &:disabled {
+                   background: #E5E7EB;
+                   color: #9CA3AF;
+                   border: none;
+                }
+             }
+          }
+       }
     }
   }
 }
