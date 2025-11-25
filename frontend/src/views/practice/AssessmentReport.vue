@@ -125,8 +125,7 @@ const loading = ref(true)
 const practice = ref<Practice | null>(null)
 const radarChartRef = ref<HTMLElement | null>(null)
 
-// 模拟的维度得分 (因为后端API暂时只返回了总分和文本反馈)
-// 后续需要后端扩展返回结构化数据
+// 维度得分
 const dimensionScores = ref([
   { name: '需求挖掘', max: 100, value: 0 },
   { name: '解决方案', max: 100, value: 0 },
@@ -168,18 +167,52 @@ const formatDuration = (seconds: number) => {
   return `${mins}分${secs}秒`
 }
 
-// 解析反馈文本提取亮点和改进项 (临时处理，直到后端返回结构化数据)
-const parseFeedback = (feedback: string) => {
-  // 这里是一个简单的模拟解析，实际应由后端返回数组
-  // 假设反馈文本中包含 "优点：" 和 "建议：" 关键词
-  strengths.value = ['能准确识别客户核心痛点', '产品介绍逻辑清晰']
-  improvements.value = ['异议处理时略显生硬', '未尝试进行成交试探']
-  
-  // 随机生成维度分用于演示
-  const baseScore = practice.value?.score || 70
-  dimensionScores.value.forEach(d => {
-    d.value = Math.min(100, Math.max(0, baseScore + Math.floor(Math.random() * 20 - 10)))
-  })
+// 处理评估数据
+const processAssessmentData = (data: Practice) => {
+  // 优先使用结构化的 AI 分析数据
+  if (data.aiAnalysis) {
+    const analysis = data.aiAnalysis;
+    
+    // 更新亮点和改进项
+    strengths.value = analysis.strengths || [];
+    improvements.value = analysis.improvements || [];
+    
+    // 更新维度得分
+    if (analysis.dimensions && analysis.dimensions.length > 0) {
+      // 映射后端维度到前端显示（防止后端维度名称变化导致显示为空）
+      // 这里假设后端返回的维度名称是匹配的，或者我们做一个简单的映射
+      const newDimensions = analysis.dimensions.map((d: { name: string; score: number }) => ({
+        name: d.name,
+        max: 100,
+        value: d.score
+      }));
+      
+      // 如果后端返回的维度完整，则直接替换
+      if (newDimensions.length >= 5) {
+        dimensionScores.value = newDimensions;
+      } else {
+        // 否则尝试合并或保留默认
+        dimensionScores.value.forEach(d => {
+          const found = analysis.dimensions.find((ad: { name: string; score: number }) => ad.name === d.name);
+          if (found) {
+            d.value = found.score;
+          }
+        });
+      }
+    }
+  } else {
+    // 降级处理：如果没有结构化数据，尝试从文本解析或使用模拟数据
+    // parseFeedback(data.aiFeedback || data.feedback || '')
+    
+    // 简单的降级显示
+    strengths.value = ['暂无详细亮点分析'];
+    improvements.value = ['暂无详细改进建议'];
+    
+    const baseScore = data.score || 60;
+    dimensionScores.value.forEach(d => {
+       d.value = baseScore;
+    });
+  }
 }
 
 // 初始化雷达图
@@ -222,9 +255,9 @@ onMounted(async () => {
     if (practiceId) {
       const res = await getPracticeDetail(practiceId)
       practice.value = res
-      if (res.aiFeedback || res.feedback) {
-        parseFeedback(res.aiFeedback || res.feedback || '')
-      }
+      
+      processAssessmentData(res);
+
       // 延迟初始化图表以确保DOM渲染完成
       setTimeout(initRadarChart, 100)
     }

@@ -67,7 +67,18 @@
                 </div>
               </template>
               <div class="ai-feedback">
-                <p>{{ practice.aiFeedback || '暂无AI详细点评' }}</p>
+                <p class="feedback-text">{{ practice.aiFeedback || '暂无AI详细点评' }}</p>
+                
+                <div v-if="practice.aiAnalysis?.dimensions" class="dimensions-list">
+                  <div v-for="dim in practice.aiAnalysis.dimensions" :key="dim.name" class="dimension-item">
+                    <span class="dim-name">{{ dim.name }}</span>
+                    <el-progress
+                      :percentage="dim.score"
+                      :color="getScoreColor(dim.score)"
+                      :format="(p: number) => `${p}分`"
+                    />
+                  </div>
+                </div>
               </div>
             </el-card>
 
@@ -172,6 +183,13 @@ const getStatusLabel = (status: string) => {
     'completed': '已完成'
   }
   return map[status] || status
+}
+
+const getScoreColor = (score: number) => {
+  if (score >= 90) return '#67C23A'
+  if (score >= 70) return '#409EFF'
+  if (score >= 60) return '#E6A23C'
+  return '#F56C6C'
 }
 
 const loadData = async () => {
@@ -332,10 +350,38 @@ onMounted(() => {
       }
       
       .ai-feedback {
-        color: @text-regular;
-        line-height: 1.6;
-        max-height: 150px;
-        overflow-y: auto;
+        .feedback-text {
+            color: @text-regular;
+            line-height: 1.6;
+            margin-bottom: 16px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .dimensions-list {
+            border-top: 1px solid @border-light;
+            padding-top: 12px;
+            
+            .dimension-item {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 8px;
+                
+                .dim-name {
+                    font-size: 12px;
+                    width: 60px;
+                    color: @text-secondary;
+                }
+                
+                :deep(.el-progress) {
+                    flex: 1;
+                    .el-progress-bar__outer {
+                        height: 6px !important;
+                    }
+                }
+            }
+        }
       }
     }
     

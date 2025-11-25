@@ -198,6 +198,13 @@ export class PracticeService {
         practice.conversation as ConversationMessage[]
       );
 
+      // 构建 AI 分析结果对象
+      const aiAnalysis = {
+          strengths: aiEvaluation.strengths,
+          improvements: aiEvaluation.improvements,
+          dimensions: aiEvaluation.dimensions
+      };
+
       // 更新练习状态为等待审核，保存 AI 评分
       const updatedPractice = await prisma.practice.update({
         where: { id: practiceId },
@@ -206,6 +213,7 @@ export class PracticeService {
           endTime: new Date(),
           aiScore: aiEvaluation.score,
           aiFeedback: aiEvaluation.feedback,
+          aiAnalysis: aiAnalysis, // 保存结构化分析数据
           // 暂时也将 AI 评分设为当前评分，以便在讲师审核前也有分显示
           score: aiEvaluation.score,
           feedback: aiEvaluation.feedback
@@ -266,6 +274,8 @@ export class PracticeService {
       feedback: prismaPractice.feedback,
       aiScore: prismaPractice.aiScore,
       aiFeedback: prismaPractice.aiFeedback,
+      // @ts-ignore
+      aiAnalysis: prismaPractice.aiAnalysis,
       mentorScore: prismaPractice.mentorScore,
       mentorFeedback: prismaPractice.mentorFeedback,
       conversation: prismaPractice.conversation as ConversationMessage[],

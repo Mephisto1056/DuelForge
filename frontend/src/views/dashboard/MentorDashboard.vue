@@ -136,11 +136,12 @@ import {
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { getUserDashboardStats } from '@/api/index'
 
 const router = useRouter()
 
 // 待评估数量
-const pendingEvaluations = ref(5)
+const pendingEvaluations = ref(0)
 
 // 我的任务
 const myTasks = ref<Array<{
@@ -250,52 +251,15 @@ const viewTaskStats = (task: any) => {
 // 加载数据
 const loadData = async () => {
   try {
-    // TODO: 调用API获取数据
-    // 模拟数据
-    myTasks.value = [
-      {
-        id: 1,
-        title: '保时捷911销售对练',
-        industry: '汽车',
-        participantCount: 15,
-        completionRate: 80,
-        createdAt: '2024-01-10 09:00'
-      },
-      {
-        id: 2,
-        title: '面部护理咨询对练',
-        industry: '医美',
-        participantCount: 8,
-        completionRate: 95,
-        createdAt: '2024-01-08 14:30'
-      }
-    ]
-    
-    topStudents.value = [
-      {
-        id: 1,
-        name: '张三',
-        averageScore: 92,
-        practiceCount: 15,
-        completedTasks: 8
-      },
-      {
-        id: 2,
-        name: '李四',
-        averageScore: 88,
-        practiceCount: 12,
-        completedTasks: 6
-      },
-      {
-        id: 3,
-        name: '王五',
-        averageScore: 85,
-        practiceCount: 10,
-        completedTasks: 5
-      }
-    ]
+    const res = await getUserDashboardStats()
+    if (res && res.role === 'mentor') {
+      pendingEvaluations.value = res.stats.pendingEvaluations || 0
+      myTasks.value = res.myTasks || []
+      topStudents.value = res.topStudents || []
+    }
   } catch (error) {
     console.error('加载数据失败:', error)
+    ElMessage.error('加载仪表盘数据失败')
   }
 }
 

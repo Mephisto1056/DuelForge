@@ -39,6 +39,7 @@ export interface TaskData {
     background: string;
     painPoints: string[];
     goals: string[];
+    personality?: string[] | string; // 添加 personality 字段
   };
   objectives: string[];
   evaluationCriteria: {
@@ -105,6 +106,11 @@ export interface Practice {
   // AI评分详情
   aiScore?: number;
   aiFeedback?: string;
+  aiAnalysis?: {
+    strengths: string[];
+    improvements: string[];
+    dimensions: { name: string; score: number; comment?: string }[];
+  };
 
   // 讲师评分详情
   mentorScore?: number;

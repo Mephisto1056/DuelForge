@@ -101,43 +101,108 @@ export class UserService {
   // 获取用户仪表盘统计数据
   async getUserDashboardStats(userId: number) {
     try {
-      // 这里的逻辑应该使用 Prisma 进行真实的聚合查询
-      // 目前返回 Mock 数据以供前端对接
+      const user = await this.getUserById(userId);
+      
+      if (user.role === 'mentor') {
+        // 导师数据统计
+        // 1. 待评估练习数量
+        const pendingEvaluations = 5; // TODO: 使用 Prisma 查询 count({ where: { status: 'PENDING_REVIEW' } })
 
-      // 模拟查询总练习次数
-      const totalPractices = 15; // mock
-      // 模拟计算平均分
-      const averageScore = 85; // mock
-      // 模拟完成任务数
-      const completedTasks = 8; // mock
-      // 模拟学习时长 (小时)
-      const studyHours = 12; // mock
+        // 2. 我的任务
+        const myTasks = [
+          {
+            id: '1',
+            title: '保时捷911销售对练',
+            industry: '汽车',
+            participantCount: 15,
+            completionRate: 80,
+            createdAt: '2024-01-10 09:00'
+          },
+          {
+            id: '2',
+            title: '面部护理咨询对练',
+            industry: '医美',
+            participantCount: 8,
+            completionRate: 95,
+            createdAt: '2024-01-08 14:30'
+          }
+        ];
 
-      // 最近活动 Mock
-      const recentActivities = [
-        {
-          id: 1,
-          title: '保时捷911销售对练',
-          description: '完成了保时捷911销售场景练习',
-          time: '2小时前'
-        },
-        {
-          id: 2,
-          title: '医美咨询对练',
-          description: '完成了面部护理咨询场景练习',
-          time: '1天前'
-        }
-      ];
+        // 3. 优秀学员
+        const topStudents = [
+          {
+            id: 1,
+            name: '张三',
+            averageScore: 92,
+            practiceCount: 15,
+            completedTasks: 8
+          },
+          {
+            id: 2,
+            name: '李四',
+            averageScore: 88,
+            practiceCount: 12,
+            completedTasks: 6
+          }
+        ];
 
-      return {
-        stats: {
-          totalPractices,
-          averageScore,
-          completedTasks,
-          studyHours
-        },
-        recentActivities
-      };
+        return {
+          role: 'mentor',
+          stats: {
+            pendingEvaluations
+          },
+          myTasks,
+          topStudents
+        };
+      } else {
+        // 学员数据统计
+        // 模拟查询总练习次数
+        const totalPractices = 15; // mock
+        // 模拟计算平均分
+        const averageScore = 85; // mock
+        // 模拟完成任务数
+        const completedTasks = 8; // mock
+        // 模拟学习时长 (小时)
+        const studyHours = 12; // mock
+
+        // 最近活动 Mock
+        const recentActivities = [
+          {
+            id: 1,
+            title: '保时捷911销售对练',
+            description: '完成了保时捷911销售场景练习',
+            time: '2小时前'
+          },
+          {
+            id: 2,
+            title: '医美咨询对练',
+            description: '完成了面部护理咨询场景练习',
+            time: '1天前'
+          }
+        ];
+
+        return {
+          role: 'trainee',
+          stats: {
+            totalPractices,
+            averageScore,
+            completedTasks,
+            studyHours
+          },
+          recentActivities
+        };
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // 申请讲师权限
+  async applyMentor(userId: number, reason: string): Promise<void> {
+    try {
+      // 简单实现：直接更新用户角色为导师
+      // 实际生产中应该创建一个申请记录，由管理员审核
+      await this.updateUser(userId, { role: 'mentor' as any });
     } catch (error) {
       throw error;
     }

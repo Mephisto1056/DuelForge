@@ -28,7 +28,7 @@
           <!-- 用户菜单 -->
           <el-dropdown @command="handleUserMenuCommand">
             <span class="user-info">
-              <el-avatar :size="32" :src="userInfo?.avatar">
+              <el-avatar :size="32" :src="userInfo?.avatarUrl">
                 {{ userInfo?.username?.charAt(0).toUpperCase() }}
               </el-avatar>
               <span class="username">{{ userInfo?.username }}</span>

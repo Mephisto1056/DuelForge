@@ -125,7 +125,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useGlobalState } from '@/store'
-import { getUserDashboardStats } from '@/api/index'
+import { getUserDashboardStats, applyMentor } from '@/api/index'
 import {
   User,
   UserFilled,
@@ -163,23 +163,36 @@ const handleApplyMentor = async () => {
         confirmButtonText: '提交申请',
         cancelButtonText: '取消',
         inputPlaceholder: '请输入申请理由...',
-        inputType: 'textarea'
+        inputType: 'textarea',
+        inputValidator: (value) => {
+          if (!value || value.trim().length < 5) {
+            return '申请理由不能少于5个字'
+          }
+          return true
+        }
       }
     )
     
     if (reason) {
-      // 直接授予讲师权限（为了测试方便）
+      await applyMentor(reason)
+      ElMessage.success('申请已通过，您已升级为讲师！')
+      
+      // 更新本地状态
       if (userInfo.value) {
-        const updatedUser = {
+        setUserInfo({
           ...userInfo.value,
-          role: 'mentor' as const
-        }
-        setUserInfo(updatedUser)
-        ElMessage.success('申请已通过，您现在是讲师了！')
+          role: 'mentor'
+        })
       }
+      
+      // 刷新数据
+      loadData()
     }
-  } catch (error) {
-    // 用户取消
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('申请讲师权限失败:', error)
+      ElMessage.error(error.message || '申请失败，请稍后重试')
+    }
   }
 }
 

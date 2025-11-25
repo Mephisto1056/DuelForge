@@ -1,5 +1,5 @@
 import { ConversationMessage } from '@shared/types/api';
-import { CozeAPI, RoleType, ChatEventType, ContentType } from '@coze/api';
+import { CozeAPI, RoleType, ChatEventType, ContentType, EnterMessage } from '@coze/api';
 import { HTTP_STATUS } from '../utils/constants';
 
 // 确保在环境变量中配置了 COZE_API_TOKEN
@@ -39,14 +39,14 @@ export class AIService {
       }
 
       // 构建消息列表
-      const additionalMessages = [];
+      const additionalMessages: EnterMessage[] = [];
       
       // 如果有系统提示词，作为 System Message 传入 (SDK 中通常通过 additional_messages 传递上下文)
       if (systemPrompt) {
         additionalMessages.push({
           role: RoleType.Assistant, // Coze V1/V2 这里的处理可能有所不同，通常 System Prompt 是在 Bot 配置中，这里作为上下文可以用 User 或 Assistant 模拟，或者 API 支持 system role
           content: systemPrompt,
-          content_type: 'text'
+          content_type: 'text' as ContentType
         });
       }
 
@@ -171,6 +171,7 @@ export class AIService {
     feedback: string;
     strengths: string[];
     improvements: string[];
+    dimensions?: { name: string; score: number; comment?: string }[];
   }> {
     try {
       // 格式化对话记录
@@ -180,17 +181,29 @@ export class AIService {
 
       const evaluationPrompt = `
 你是一位资深的销售培训专家。请根据提供的销售对话记录，对销售人员（User）的表现进行专业评估。
-请评估以下几个维度：需求挖掘、解决方案、沟通技巧、异议处理、成交推进。
+请评估以下几个核心维度：
+1. 需求挖掘：是否有效提问，深入了解客户痛点和需求。
+2. 解决方案：是否根据客户需求提供了针对性的产品或服务方案。
+3. 沟通技巧：语言表达是否清晰、礼貌、有感染力，是否积极倾听。
+4. 异议处理：面对客户的质疑或拒绝，能否有效化解并转为机会。
+5. 成交推进：是否在适当时机尝试推进销售进程，促成合作。
 
 对话记录如下：
 ${formattedConversation}
 
 请严格按照以下 JSON 格式返回结果（不要包含 markdown 代码块标记，只返回纯 JSON 字符串）：
 {
-  "score": number, // 0-100 分
+  "score": number, // 0-100 分，总体评分
   "feedback": "string", // 总体评价和建议（200字以内）
   "strengths": ["string", "string", ...], // 3个主要优点
-  "improvements": ["string", "string", ...] // 3个主要改进建议
+  "improvements": ["string", "string", ...], // 3个主要改进建议
+  "dimensions": [
+    { "name": "需求挖掘", "score": number },
+    { "name": "解决方案", "score": number },
+    { "name": "沟通技巧", "score": number },
+    { "name": "异议处理", "score": number },
+    { "name": "成交推进", "score": number }
+  ]
 }
 `;
 
@@ -253,7 +266,8 @@ ${formattedConversation}
           score: result.score || 0,
           feedback: result.feedback || '无反馈',
           strengths: result.strengths || [],
-          improvements: result.improvements || []
+          improvements: result.improvements || [],
+          dimensions: result.dimensions || []
         };
       } catch (parseError) {
         console.error('AI Evaluate JSON Parse Error:', parseError, 'Raw Response:', responseContent);
@@ -398,6 +412,7 @@ ${formattedConversation}
     feedback: string;
     strengths: string[];
     improvements: string[];
+    dimensions?: { name: string; score: number }[];
   }> {
     const userMessages = conversation.filter(msg => msg.role === 'user');
     const totalMessages = userMessages.length;
@@ -458,11 +473,21 @@ ${formattedConversation}
       feedback = '需要改进！建议多练习销售对话技巧，特别是如何建立客户信任和了解需求。';
     }
 
+    // 构造默认的维度分
+    const dimensions = [
+        { name: '需求挖掘', score: Math.max(score - 10, 60) },
+        { name: '解决方案', score: Math.max(score - 5, 60) },
+        { name: '沟通技巧', score: score },
+        { name: '异议处理', score: Math.max(score - 15, 60) },
+        { name: '成交推进', score: Math.max(score - 20, 60) }
+    ];
+
     return {
       score,
       feedback,
       strengths,
-      improvements
+      improvements,
+      dimensions
     };
   }
 }

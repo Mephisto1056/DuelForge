@@ -127,5 +127,11 @@ const api = {
 export const getUserDashboardStats = (): Promise<any> => {
   return api.get('/api/users/dashboard-stats')
 }
+
+// 申请讲师权限
+export const applyMentor = (reason: string): Promise<any> => {
+  return api.postJson('/api/users/apply-mentor', { reason })
+}
+
 export default api
 export { Instance }

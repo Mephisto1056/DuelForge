@@ -93,6 +93,34 @@ export class UserController {
     }
   };
 
+  // 申请讲师权限
+  applyMentor = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const userId = (req as any).user.id;
+      const { reason } = req.body;
+      
+      await this.userService.applyMentor(userId, reason);
+
+      const response: ApiResponse<null> = {
+        httpCode: HTTP_STATUS.OK,
+        message: '申请已提交，您已升级为讲师',
+        result: null,
+        timestamp: Date.now()
+      };
+
+      res.status(HTTP_STATUS.OK).json(response);
+    } catch (error: any) {
+      const response: ApiResponse<null> = {
+        httpCode: error.status || HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        message: error.message || ERROR_MESSAGES.INTERNAL_ERROR,
+        result: null,
+        timestamp: Date.now()
+      };
+
+      res.status(error.status || HTTP_STATUS.INTERNAL_SERVER_ERROR).json(response);
+    }
+  };
+
   // 更新用户信息
   updateUser = async (req: Request, res: Response): Promise<void> => {
     try {

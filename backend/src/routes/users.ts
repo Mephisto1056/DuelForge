@@ -15,6 +15,9 @@ router.get('/:id', authMiddleware, userController.getUserById);
 // 获取用户仪表盘统计数据（需要认证）
 router.get('/dashboard-stats', authMiddleware, userController.getUserDashboardStats);
 
+// 申请讲师权限（需要认证）
+router.post('/apply-mentor', authMiddleware, userController.applyMentor);
+
 // 更新用户信息（需要认证）
 router.put('/:id', authMiddleware, validateRequest(updateUserSchema), userController.updateUser);
 

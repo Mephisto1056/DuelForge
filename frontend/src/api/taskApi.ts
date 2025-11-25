@@ -113,6 +113,9 @@ export const getTaskList = async (params?: TaskListParams): Promise<TaskListResp
   return api.get('/api/tasks', params)
 }
 
+// 为了兼容之前的命名，添加别名导出
+export const getTasks = getTaskList
+
 // 获取任务详情
 export const getTaskDetail = async (taskId: string): Promise<Task> => {
   return api.get(`/api/tasks/${taskId}`)

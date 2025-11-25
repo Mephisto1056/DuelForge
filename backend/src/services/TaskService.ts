@@ -175,13 +175,23 @@ export class TaskService {
         data: {
           scenario: scenario.description || '销售场景',
           customerProfile: {
-            name: customer.personality || '客户',
-            company: '待定公司',
-            position: '决策者',
+            name: 'Potential Customer', // 默认名称
+            company: 'Target Company',
+            position: 'Decision Maker',
             background: customer.background,
-            painPoints: customer.specialRequirements ? [customer.specialRequirements] : [],
+            // 确保保存关键字段
+            personality: typeof customer.personality === 'string' ? [customer.personality] : customer.personality,
+            painPoints: customer.specialRequirements ? [customer.specialRequirements] : [], // 简单映射，实际可能需要更复杂的解析
             goals: scenario.objectives || []
           },
+          // 保存完整的原始数据，以便前端可以回溯
+          basic,
+          customer,
+          // scenario, // Removed duplicate
+          knowledge,
+          prompt,
+          bot,
+          
           objectives: scenario.objectives || [],
           evaluationCriteria: [
             {

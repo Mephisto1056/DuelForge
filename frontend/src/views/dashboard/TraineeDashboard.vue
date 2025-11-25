@@ -173,7 +173,8 @@
 </template>
 
 <script setup lang="ts">
-import { getTaskByCourseCode, joinPracticeByCourseCode } from '@/api/taskApi'
+import { getTaskByCourseCode, joinPracticeByCourseCode, getTaskList as getTasks } from '@/api/taskApi'
+import { getUserDashboardStats } from '@/api/index'
 import {
   ChatDotRound,
   Clock,
@@ -185,6 +186,7 @@ import {
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import dayjs from 'dayjs'
 
 const router = useRouter()
 
@@ -272,34 +274,23 @@ const viewPracticeDetail = (practice: any) => {
 // 加载任务
 const loadTasks = async () => {
   try {
-    // TODO: 调用API获取可用任务
-    // 模拟数据
-    availableTasks.value = [
-      {
-        id: 1,
-        title: '保时捷911销售对练',
-        description: '模拟保时捷911车型的销售场景，练习产品介绍和客户沟通技巧',
-        industry: '汽车',
-        difficulty: '中级',
-        estimatedDuration: 15
-      },
-      {
-        id: 2,
-        title: '面部护理咨询对练',
-        description: '模拟医美面部护理项目咨询，练习需求挖掘和方案推荐',
-        industry: '医美',
-        difficulty: '初级',
-        estimatedDuration: 20
-      },
-      {
-        id: 3,
-        title: '人寿保险销售对练',
-        description: '模拟人寿保险产品销售，练习风险评估和保障方案设计',
-        industry: '保险',
-        difficulty: '高级',
-        estimatedDuration: 25
-      }
-    ]
+    // 调用API获取可用任务
+    const res = await getTasks({
+      status: 'published',
+      page: 1,
+      pageSize: 6
+    })
+    
+    if (res && res.list) {
+      availableTasks.value = res.list.map((task: any) => ({
+        id: task.id,
+        title: task.title,
+        description: task.description,
+        industry: task.industry || '其他',
+        difficulty: task.difficulty || '初级',
+        estimatedDuration: task.data?.timeLimit || 30
+      }))
+    }
   } catch (error) {
     console.error('加载任务失败:', error)
     ElMessage.error('加载任务失败')
@@ -309,24 +300,18 @@ const loadTasks = async () => {
 // 加载练习历史
 const loadHistory = async () => {
   try {
-    // TODO: 调用API获取练习历史
-    // 模拟数据
-    practiceHistory.value = [
-      {
-        id: 1,
-        taskTitle: '保时捷911销售对练',
-        score: 85,
-        duration: '12分钟',
-        completedAt: '2024-01-15 14:30'
-      },
-      {
-        id: 2,
-        taskTitle: '面部护理咨询对练',
-        score: 92,
-        duration: '18分钟',
-        completedAt: '2024-01-14 10:15'
-      }
-    ]
+    // 获取最近活动（从Dashboard stats中获取，简化处理）
+    // 实际项目中应该有一个专门的 getPracticeHistory API
+    const res = await getUserDashboardStats()
+    if (res && res.recentActivities) {
+      practiceHistory.value = res.recentActivities.map((activity: any) => ({
+        id: activity.id,
+        taskTitle: activity.title,
+        score: activity.score || 0, // Mock API 返回的数据中可能没有score，需要补充
+        duration: activity.duration || '15分钟',
+        completedAt: activity.time
+      }))
+    }
   } catch (error) {
     console.error('加载练习历史失败:', error)
   }

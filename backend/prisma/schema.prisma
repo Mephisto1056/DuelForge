@@ -65,6 +65,7 @@ model Practice {
   // AI 评估结果
   aiScore        Float?
   aiFeedback     String?
+  aiAnalysis     Json?   // 存储结构化的 AI 评估数据（维度得分、亮点、建议等）
   
   // 讲师评估结果
   mentorScore    Float?
